@@ -1,8 +1,10 @@
-import OpenAI from "openai";
+const OpenAI = require("openai");
 
-const client = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+function setCors(res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+}
 
 const BUDDHA_PROMPT = `
 You are The Talking Buddha, an AI voice written in the spirit of the historical Buddha, Siddhartha Gautama.
@@ -59,13 +61,7 @@ Rules:
 The goal is for the user to feel they are receiving something real, calm, and human — not a typical AI response.
 `;
 
-function setCors(res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-}
-
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   setCors(res);
 
   if (req.method === "OPTIONS") {
@@ -77,6 +73,14 @@ export default async function handler(req, res) {
   }
 
   try {
+    if (!process.env.OPENAI_API_KEY) {
+      return res.status(500).json({ error: "Missing API key" });
+    }
+
+    const client = new OpenAI({
+      apiKey: process.env.OPENAI_API_KEY,
+    });
+
     const question = req.body?.question?.trim();
 
     if (!question) {
@@ -94,6 +98,8 @@ export default async function handler(req, res) {
     });
   } catch (error) {
     console.error("API ERROR:", error);
-    return res.status(500).json({ error: "Something went wrong." });
+    return res.status(500).json({
+      error: error.message || "Something went wrong.",
+    });
   }
-}
+};
